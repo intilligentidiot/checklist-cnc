@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ultimate CNC Design Checklist | Tesla Mechanical Designs</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <!-- Tailwind CSS (CDN for standalone) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- html2pdf Library for true PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tesla: {
+                            blue: '#2563eb',
+                            dark: '#0f172a',
+                            pass: '#10b981',
+                            fail: '#ef4444'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'card': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Transitions for the tips */
+        .tip-content {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: all 0.3s ease-out;
+        }
+
+        .tip-content.active {
+            max-height: 300px;
+            opacity: 1;
+            margin-top: 1rem;
+        }
+
+        /* Loading Overlay */
+        #pdf-loader {
+            display: none;
+        }
+
+        #pdf-loader.active {
+            display: flex;
+        }
+
+        /* Progress Bar Transition */
+        #health-bar {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Print Styles */
+        @media print {
+            @page {
+                margin: 0.5cm;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            .printable-area,
+            .printable-area * {
+                visibility: visible;
+            }
+
+            .printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                background: white;
+                color: black;
+                border: none;
+                box-shadow: none;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            /* Force background colors in print */
+            .bg-emerald-500 {
+                background-color: #10b981 !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .bg-red-500 {
+                background-color: #ef4444 !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .tip-content.active {
+                display: block !important;
+                max-height: none !important;
+                border: 1px solid #ccc;
+                background-color: #fffbeb !important;
+            }
+
+            #pdf-footer {
+                display: block !important;
+            }
+
+            /* Prevent cutting items in half */
+            .checklist-item,
+            .section-group,
+            .bg-emerald-50,
+            .bg-amber-50 {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Header / Nav -->
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50 no-print">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="bg-blue-600 text-white px-2 py-1 rounded font-bold text-lg tracking-tight">TM</div>
+                <span class="font-bold text-slate-900 text-lg tracking-tight">TeslaMechanical</span>
+            </div>
+            <div class="flex items-center gap-6 text-sm font-medium text-gray-600">
+                <a href="https://www.teslamechanicaldesigns.com/blog/the-cnc-design-playbook-a-guide-to-optimizing-your-parts-for-machining/"
+                    class="hover:text-blue-600 text-blue-600" target="_blank">Original Article</a>
+                <a href="#" onclick="resetProgress()"
+                    class="text-gray-400 hover:text-red-500 text-xs uppercase font-bold tracking-wider">Reset Form</a>
+                <a href="mailto:quote@teslamechanicaldesigns.com"
+                    class="bg-slate-900 text-white px-4 py-2 rounded hover:bg-slate-800 transition-colors">Get a
+                    Quote</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pb-24 relative">
+        <!-- Loading Overlay -->
+        <div id="pdf-loader"
+            class="fixed inset-0 bg-slate-900/50 z-[100] flex items-center justify-center backdrop-blur-sm">
+            <div class="bg-white p-6 rounded-xl shadow-2xl flex flex-col items-center space-y-4">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+                <p class="font-semibold text-slate-700">Generating PDF Checklist...</p>
+            </div>
+        </div>
+
+        <!-- Hero Section -->
+        <section class="pt-16 pb-12 px-4 text-center">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <div
+                    class="inline-flex items-center space-x-2 bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide border border-blue-100">
+                    <i data-lucide="check-circle" class="w-3 h-3"></i>
+                    <span>CNC Design Playbook Utility</span>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                    The Ultimate CNC Design Checklist
+                </h1>
+                <p class="text-lg text-gray-500 max-w-xl mx-auto leading-relaxed">
+                    Optimize your CAD files for machining to reduce cost, lead time, and revisions. Based on the
+                    <strong>CNC Design Playbook</strong>.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 no-print">
+                    <button onclick="generatePDF()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-lg font-bold shadow-lg shadow-blue-500/20 transition-all transform hover:-translate-y-0.5 flex items-center justify-center space-x-2">
+                        <i data-lucide="file-down" class="w-5 h-5"></i>
+                        <span>Download Report</span>
+                    </button>
+                    <button onclick="scrollToChecklist()" class="text-sm text-gray-400 font-medium hover:text-blue-600">
+                        Start Checking &darr;
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- The Interactive Card -->
+        <section id="checklist-tool" class="max-w-4xl mx-auto px-4">
+
+            <!-- Health Score Bar (Stickyish) -->
+            <div class="mb-8 bg-white p-6 rounded-xl shadow-sm border border-gray-100 no-print">
+                <div class="flex justify-between items-end mb-2">
+                    <h3 class="font-bold text-slate-700">Design Health Score</h3>
+                    <span class="text-2xl font-black text-blue-600" id="health-percentage">0%</span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
+                    <div id="health-bar" class="bg-blue-600 h-3 rounded-full" style="width: 0%"></div>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 text-right flex justify-between">
+                    <span class="text-emerald-500 font-medium hidden" id="save-indicator"><i data-lucide="save"
+                            class="inline w-3 h-3 mr-1"></i>Progress Saved</span>
+                    <span>Target: 100% for optimal pricing</span>
+                </p>
+            </div>
+
+            <div class="printable-area bg-white shadow-card rounded-xl overflow-hidden border border-gray-100">
+
+                <!-- Card Header -->
+                <div class="p-8 md:p-10 border-b-4 border-emerald-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900 uppercase tracking-tight">CNC Design
+                                Verification Report
+                            </h2>
+                            <p class="text-gray-500 mt-1">Pre-quote verification report.</p>
+                        </div>
+                        <div class="hidden sm:block text-right opacity-60">
+                            <div class="text-xs font-bold uppercase tracking-widest text-gray-400">Tesla Mechanical
+                                Designs</div>
+                            <div class="text-[10px] uppercase text-gray-400">Engineering Resource</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Items Container -->
+                <div class="p-8 md:p-10 space-y-12">
+
+                    <!-- SECTION 1: GEOMETRY & FEATURES -->
+                    <div class="section-group">
+                        <h4
+                            class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-6 border-b border-gray-100 pb-2">
+                            1. Geometry & Features
+                        </h4>
+
+                        <!-- Item 1: Corner Radii -->
+                        <div class="checklist-item mb-8" id="item-1">
+                            <div class="flex flex-col md:flex-row justify-between gap-6">
+                                <div class="hidden md:block w-32 flex-shrink-0 pt-2">
+                                    <!-- SVG Diagram: Corner Radius -->
+                                    <svg width="100" height="80" viewBox="0 0 100 80" class="w-full h-auto opacity-80">
+                                        <!-- Good: Radius -->
+                                        <path d="M10,10 L10,60 A10,10 0 0,0 20,70 L50,70" fill="none" stroke="#059669"
+                                            stroke-width="3" />
+                                        <circle cx="10" cy="65" r="2" fill="#059669" />
+                                        <text x="15" y="45" font-size="10" fill="#059669"
+                                            font-family="sans-serif">Radius</text>
+                                        <!-- Bad: Sharp -->
+                                        <path d="M60,10 L60,70 L90,70" fill="none" stroke="#DC2626" stroke-width="3" />
+                                        <path d="M58,68 L62,72 M62,68 L58,72" stroke="#DC2626" stroke-width="2" />
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-slate-800 text-lg">Internal Corner Radii</h3>
+                                    <p class="text-sm text-gray-500 mb-2">Do vertical corners have generous radii?</p>
+                                    <div
+                                        class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                        Rule: Radius ≥ 1/3 × Depth
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 self-start md:self-center">
+                                    <button onclick="setResult(1, 'pass')" id="btn-pass-1"
+                                        class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                    <button onclick="setResult(1, 'fail')" id="btn-fail-1"
+                                        class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                </div>
+                            </div>
+                            <div id="tip-1"
+                                class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                <strong>Fix:</strong> Increase corner radii or reduce pocket depth. Sharp internal
+                                corners require expensive EDM.
+                            </div>
+                        </div>
+
+                        <!-- Item 2: Hole Depth -->
+                        <div class="checklist-item mb-8" id="item-2">
+                            <div class="flex flex-col md:flex-row justify-between gap-6">
+                                <div class="hidden md:block w-32 flex-shrink-0 pt-2">
+                                    <!-- SVG Diagram: Hole Depth -->
+                                    <svg width="100" height="80" viewBox="0 0 100 80" class="w-full h-auto opacity-80">
+                                        <!-- Good: Shallow -->
+                                        <rect x="10" y="10" width="30" height="20" fill="#e2e8f0" />
+                                        <rect x="22" y="10" width="6" height="40" fill="#cbd5e1" stroke="#059669"
+                                            stroke-width="1" />
+                                        <text x="5" y="60" font-size="9" fill="#059669" font-family="sans-serif">Max 10x
+                                            Ø</text>
+                                        <!-- Bad: Deep -->
+                                        <rect x="60" y="10" width="30" height="20" fill="#e2e8f0" />
+                                        <rect x="72" y="10" width="6" height="65" fill="#cbd5e1" stroke="#DC2626"
+                                            stroke-width="1" stroke-dasharray="2,2" />
+                                        <path d="M65,75 L80,65 M80,75 L65,65" stroke="#DC2626" stroke-width="1.5" />
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-slate-800 text-lg">Hole Depth Ratio</h3>
+                                    <p class="text-sm text-gray-500 mb-2">Are holes too deep for their diameter?</p>
+                                    <div
+                                        class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                        Rule: Depth < 10 × Diameter </div>
+                                    </div>
+                                    <div class="flex items-center gap-3 self-start md:self-center">
+                                        <button onclick="setResult(2, 'pass')" id="btn-pass-2"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(2, 'fail')" id="btn-fail-2"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-2"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Increase hole diameter or drill from opposite side to reduce
+                                    effective depth.
+                                </div>
+                            </div>
+
+                            <!-- Item 3: Wall Thickness -->
+                            <div class="checklist-item mb-8" id="item-3">
+                                <div class="flex flex-col md:flex-row justify-between gap-6">
+                                    <div class="hidden md:block w-32 flex-shrink-0 pt-2">
+                                        <!-- SVG Diagram: Wall Thickness -->
+                                        <svg width="100" height="80" viewBox="0 0 100 80"
+                                            class="w-full h-auto opacity-80">
+                                            <!-- Good: Thick -->
+                                            <rect x="10" y="30" width="15" height="40" fill="#94a3b8" stroke="none" />
+                                            <text x="10" y="25" font-size="9" fill="#059669" font-family="sans-serif">
+                                                >.030"</text>
+                                            <!-- Bad: Thin -->
+                                            <rect x="60" y="30" width="3" height="40" fill="#94a3b8" stroke="none" />
+                                            <path d="M55,40 Q61,50 67,40 Q61,50 67,60" fill="none" stroke="#DC2626"
+                                                stroke-width="1" />
+                                            <text x="55" y="25" font-size="9" fill="#DC2626"
+                                                font-family="sans-serif">Chater</text>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">Wall Thickness</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Are walls robust enough to withstand
+                                            machining forces?</p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: Metal ≥ 0.030", Plastics ≥ 0.060"
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3 self-start md:self-center">
+                                        <button onclick="setResult(3, 'pass')" id="btn-pass-3"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(3, 'fail')" id="btn-fail-3"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-3"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Thicken walls to prevent chatter and warping.
+                                </div>
+                            </div>
+
+                            <!-- Item 4: Undercuts -->
+                            <div class="checklist-item" id="item-4">
+                                <div class="flex flex-col md:flex-row justify-between gap-6">
+                                    <div class="hidden md:block w-32 flex-shrink-0 pt-2">
+                                        <!-- SVG Diagram: Undercuts -->
+                                        <svg width="100" height="80" viewBox="0 0 100 80"
+                                            class="w-full h-auto opacity-80">
+                                            <!-- Good: Straight -->
+                                            <path d="M10,70 L10,30 L40,30 L40,70" fill="none" stroke="#059669"
+                                                stroke-width="2" />
+                                            <rect x="22" y="10" width="6" height="40" fill="#cbd5e1" stroke="#334155"
+                                                stroke-width="1" />
+                                            <!-- Bad: Undercut -->
+                                            <path d="M60,70 L60,40 L90,40 L90,70" fill="none" class="stroke-slate-300"
+                                                stroke-width="2" />
+                                            <path d="M60,40 L50,40 L50,60 L60,60" fill="none" stroke="#DC2626"
+                                                stroke-width="2" /> <!-- The Undercut -->
+                                            <text x="60" y="25" font-size="9" fill="#DC2626"
+                                                font-family="sans-serif">Tool??</text>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">Undercuts</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Can features be machined with a straight
+                                            tool?</p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: Avoid T-slots or internal grooves
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3 self-start md:self-center">
+                                        <button onclick="setResult(4, 'pass')" id="btn-pass-4"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(4, 'fail')" id="btn-fail-4"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-4"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Eliminate undercuts to enable 3-axis machining. If required,
+                                    special cutters are needed (adds cost).
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECTION 2: TOLERANCES & FINISH -->
+                        <div class="section-group">
+                            <h4
+                                class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-6 border-b border-gray-100 pb-2">
+                                2. Tolerances & Finish
+                            </h4>
+
+                            <!-- Item 5: Critical Tolerances -->
+                            <div class="checklist-item mb-8" id="item-5">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">Critical Tolerances Only</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Are tight tolerances limited to mating
+                                            surfaces only?</p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: Standard Block Tol. +/- 0.005"
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="setResult(5, 'pass')" id="btn-pass-5"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(5, 'fail')" id="btn-fail-5"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-5"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Loosen tolerances on non-critical features to reduce
+                                    inspection and machining time.
+                                </div>
+                            </div>
+
+                            <!-- Item 6: Surface Finish -->
+                            <div class="checklist-item mb-8" id="item-6">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">Surface Finish</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Is the standard 'As-Machined' finish
+                                            acceptable?</p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: 125 Ra (Standard) vs 32 Ra (Polished)
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="setResult(6, 'pass')" id="btn-pass-6"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(6, 'fail')" id="btn-fail-6"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-6"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Specify 125 Ra (standard cut) where aesthetics or sealing
+                                    aren't critical.
+                                </div>
+                            </div>
+
+                            <!-- Item 7: External Radii -->
+                            <div class="checklist-item" id="item-7">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">External Edges</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Are external corners specified as "Break
+                                            Edges"?</p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: Avoid modeled external fillets
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="setResult(7, 'pass')" id="btn-pass-7"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(7, 'fail')" id="btn-fail-7"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-7"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Use a note "Break all sharp edges" instead of modeling radii.
+                                    Modeled radii require 3D contouring or corner-rounding end mills.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECTION 3: MATERIAL & STOCK -->
+                        <div class="section-group">
+                            <h4
+                                class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-6 border-b border-gray-100 pb-2">
+                                3. Material & Stock
+                            </h4>
+
+                            <!-- Item 8: Machinability -->
+                            <div class="checklist-item mb-8" id="item-8">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">Machinability</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Is the most machinable material selected?
+                                        </p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: Al 6061 > Steel > Stainless > Titanium
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="setResult(8, 'pass')" id="btn-pass-8"
+                                            class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                        <button onclick="setResult(8, 'fail')" id="btn-fail-8"
+                                            class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                    </div>
+                                </div>
+                                <div id="tip-8"
+                                    class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                    <strong>Fix:</strong> Switch to Aluminum 6061-T6 or Brass if material strength
+                                    permits. Stainless 304 is much harder to machine than 303.
+                                </div>
+                            </div>
+
+                            <!-- Item 9: Stock Sizes -->
+                            <div class="checklist-item" id="item-9">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg">Stock Dimensions</h3>
+                                        <p class="text-sm text-gray-500 mb-2">Are outer dimensions compatible with
+                                            standard stock?</p>
+                                        <div
+                                            class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                            Rule: Part OD < Stock OD </div>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <button onclick="setResult(9, 'pass')" id="btn-pass-9"
+                                                class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                            <button onclick="setResult(9, 'fail')" id="btn-fail-9"
+                                                class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                        </div>
+                                    </div>
+                                    <div id="tip-9"
+                                        class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                        <strong>Fix:</strong> Design part slightly smaller than standard bar sizes
+                                        (e.g., 1.95" not 2.0" for 2" bar) to allow for cleanup.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SECTION 4: TOOLING & SETUP -->
+                            <div class="section-group">
+                                <h4
+                                    class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-6 border-b border-gray-100 pb-2">
+                                    4. Tooling & Setup
+                                </h4>
+
+                                <!-- Item 10: Workholding -->
+                                <div class="checklist-item mb-8" id="item-10">
+                                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                        <div class="flex-1">
+                                            <h3 class="font-bold text-slate-800 text-lg">Workholding Surfaces</h3>
+                                            <p class="text-sm text-gray-500 mb-2">Are there parallel flat surfaces to
+                                                grip in a vise?</p>
+                                            <div
+                                                class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                                Rule: Avoid complex curved outer profiles
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <button onclick="setResult(10, 'pass')" id="btn-pass-10"
+                                                class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                            <button onclick="setResult(10, 'fail')" id="btn-fail-10"
+                                                class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                        </div>
+                                    </div>
+                                    <div id="tip-10"
+                                        class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                        <strong>Fix:</strong> Add parallel flats for holding. Complex shapes require
+                                        custom soft jaws or fixtures ($$$).
+                                    </div>
+                                </div>
+
+                                <!-- Item 11: Standard Tooling -->
+                                <div class="checklist-item mb-8" id="item-11">
+                                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                        <div class="flex-1">
+                                            <h3 class="font-bold text-slate-800 text-lg">Standard Drills/Taps</h3>
+                                            <p class="text-sm text-gray-500 mb-2">Are hole sizes and threads standard?
+                                            </p>
+                                            <div
+                                                class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                                Rule: Stick to UNC/UNF (Imperial) or Metric coarse
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <button onclick="setResult(11, 'pass')" id="btn-pass-11"
+                                                class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                            <button onclick="setResult(11, 'fail')" id="btn-fail-11"
+                                                class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                        </div>
+                                    </div>
+                                    <div id="tip-11"
+                                        class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                        <strong>Fix:</strong> Change unique hole diameters (e.g. 0.128") to standard
+                                        drill sizes (e.g. 1/8" or 0.125") unless it's a specific fit.
+                                    </div>
+                                </div>
+
+                                <!-- Item 12: Text & Engraving -->
+                                <div class="checklist-item" id="item-12">
+                                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                        <div class="flex-1">
+                                            <h3 class="font-bold text-slate-800 text-lg">Part Marking</h3>
+                                            <p class="text-sm text-gray-500 mb-2">Is text engraved if needed vs raised
+                                                (embossed)?</p>
+                                            <div
+                                                class="inline-block bg-gray-50 text-gray-500 text-xs font-mono px-2 py-1 rounded border border-gray-200">
+                                                Rule: Engrave, don't emboss
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <button onclick="setResult(12, 'pass')" id="btn-pass-12"
+                                                class="btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all">Pass</button>
+                                            <button onclick="setResult(12, 'fail')" id="btn-fail-12"
+                                                class="btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all">Fail</button>
+                                        </div>
+                                    </div>
+                                    <div id="tip-12"
+                                        class="tip-content bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-sm text-red-800 mt-4">
+                                        <strong>Fix:</strong> Use engravings for text. Embossed (raised) text requires
+                                        machining away all the surrounding material, which takes forever.
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Verdict Section (Green Box) -->
+                        <div class="p-8 pt-0">
+                            <div id="verdict-box"
+                                class="bg-gray-50 border border-gray-200 rounded-xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-300">
+                                <div class="flex items-center gap-4">
+                                    <div id="verdict-icon" class="bg-gray-200 p-3 rounded-full text-gray-500">
+                                        <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold text-gray-900" id="verdict-title">Status: Pending
+                                            Check</h3>
+                                        <p class="text-gray-600" id="verdict-text">Complete the checklist above to see
+                                            your report.</p>
+                                    </div>
+                                </div>
+                                <a href="mailto:quote@teslamechanicaldesigns.com"
+                                    class="bg-slate-800 hover:bg-slate-900 text-white px-8 py-4 rounded-lg font-bold shadow-lg shadow-gray-400/20 transition-all transform hover:-translate-y-0.5 flex items-center gap-2 whitespace-nowrap opacity-50 cursor-not-allowed pointer-events-none"
+                                    id="btn-send-quote">
+                                    <i data-lucide="send" class="w-5 h-5"></i>
+                                    Send Files for Quote
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- PDF Footer -->
+                        <div id="pdf-footer" class="pb-8 text-center hidden">
+                            <div class="h-px bg-gray-100 w-3/4 mx-auto mb-4"></div>
+                            <p class="text-xs text-gray-400 font-bold uppercase tracking-widest">Tesla Mechanical
+                                Designs</p>
+                            <p class="text-xs text-blue-600 font-medium mt-1">www.teslamechanicaldesigns.com |
+                                quotes@teslamechanicaldesigns.com</p>
+                        </div>
+
+                    </div>
+        </section>
+    </main>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Total Items
+        const totalItems = 12;
+        const STORAGE_KEY = 'tesla_dfm_checklist_state';
+
+        // State tracking: 0 = untouched, 1 = pass, -1 = fail
+        // Initializing object dynamically
+        let state = {};
+        for (let i = 1; i <= totalItems; i++) state[i] = 0;
+
+        // Init Load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProgress();
+        });
+
+        function scrollToChecklist() {
+            document.getElementById('checklist-tool').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function generatePDF() {
+            const loader = document.getElementById('pdf-loader');
+            const footer = document.getElementById('pdf-footer');
+            const element = document.querySelector('.printable-area');
+
+            loader.classList.add('active');
+            footer.classList.remove('hidden');
+
+            const opt = {
+                margin: 0.3,
+                filename: 'Tesla_Mechanical_CNC_Report.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                loader.classList.remove('active');
+                footer.classList.add('hidden');
+            });
+        }
+
+        function updateHealthBar() {
+            const values = Object.values(state);
+            const passed = values.filter(v => v === 1).length;
+            const failed = values.filter(v => v === -1).length;
+            const totalChecked = passed + failed;
+
+            // Calculate Score (Simple: Passed / Total Items * 100)
+            const score = Math.round((passed / totalItems) * 100);
+
+            const bar = document.getElementById('health-bar');
+            const label = document.getElementById('health-percentage');
+
+            bar.style.width = score + '%';
+            label.innerText = score + '%';
+
+            // Color based on Health
+            if (score < 50) {
+                bar.className = "h-3 rounded-full bg-red-500 transition-all";
+                label.className = "text-2xl font-black text-red-500";
+            } else if (score < 90) {
+                bar.className = "h-3 rounded-full bg-amber-500 transition-all";
+                label.className = "text-2xl font-black text-amber-500";
+            } else {
+                bar.className = "h-3 rounded-full bg-emerald-500 transition-all";
+                label.className = "text-2xl font-black text-emerald-600";
+            }
+
+            updateVerdict(passed, failed, totalChecked);
+        }
+
+        function updateVerdict(passed, failed, totalChecked) {
+            const verdictBox = document.getElementById('verdict-box');
+            const verdictTitle = document.getElementById('verdict-title');
+            const verdictText = document.getElementById('verdict-text');
+            const verdictIcon = document.getElementById('verdict-icon');
+            const sendBtn = document.getElementById('btn-send-quote');
+
+            if (totalChecked === 0) return;
+
+            // Unlock Send Button if all checked
+            if (totalChecked === totalItems && failed === 0) {
+                sendBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none', 'bg-slate-800');
+                sendBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700', 'shadow-emerald-500/20');
+            } else {
+                // Keep disabled
+                sendBtn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none', 'bg-slate-800');
+                sendBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700', 'shadow-emerald-500/20');
+            }
+
+            if (failed > 0) {
+                // Issues Found
+                verdictBox.className = "bg-amber-50 border border-amber-200 rounded-xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-300";
+                verdictIcon.className = "bg-amber-100 p-3 rounded-full text-amber-600";
+                verdictIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" x2="12" y1="9" y2="13"></line><line x1="12" x2="12.01" y1="17" y2="17"></line></svg>'; // Alert Icon
+
+                verdictTitle.innerText = "Optimization Needed";
+                verdictTitle.className = "text-xl font-bold text-amber-800";
+                verdictText.innerText = `We found ${failed} potential design issues. Review the tips above to reduce cost.`;
+                verdictText.className = "text-amber-700";
+            } else if (totalChecked === totalItems) {
+                // All Green
+                verdictBox.className = "bg-emerald-50 border border-emerald-200 rounded-xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-300";
+                verdictIcon.className = "bg-emerald-100 p-3 rounded-full text-emerald-600";
+                verdictIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'; // Check Circle
+
+                verdictTitle.innerText = "Ready for Quote";
+                verdictTitle.className = "text-xl font-bold text-emerald-900";
+                verdictText.innerText = "Your part is fully optimized for CNC machining.";
+                verdictText.className = "text-emerald-700";
+            }
+        }
+
+        function setResult(id, result, skipSave = false) {
+            const failBtn = document.getElementById(`btn-fail-${id}`);
+            const passBtn = document.getElementById(`btn-pass-${id}`);
+            const tip = document.getElementById(`tip-${id}`);
+
+            // Reset Styles
+            passBtn.className = "btn-pass flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-bold hover:border-emerald-500 hover:text-emerald-600 transition-all";
+            failBtn.className = "btn-fail flex items-center gap-2 px-5 py-2 rounded-lg border-2 border-slate-200 text-slate-400 font-medium hover:border-red-400 hover:text-red-500 transition-all";
+
+            if (result === 'fail') {
+                state[id] = -1;
+                failBtn.className = "btn-fail flex items-center gap-2 px-5 py-2 rounded-lg bg-red-500 text-white font-bold shadow-md transition-all border-2 border-red-500";
+                tip.classList.add('active');
+            } else {
+                state[id] = 1;
+                passBtn.className = "btn-pass flex items-center gap-2 px-5 py-2 rounded-lg bg-emerald-500 text-white font-bold shadow-md transition-all border-2 border-emerald-500";
+                tip.classList.remove('active');
+            }
+
+            updateHealthBar();
+
+            if (!skipSave) {
+                saveProgress();
+            }
+        }
+
+        // --- Local Storage Functions ---
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                showSaveIndicator();
+            } catch (e) {
+                console.warn("Could not save to localStorage", e);
+            }
+        }
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const savedState = JSON.parse(saved);
+                    // Merge saved state to handle updates if schema changed (basic check)
+                    for (const id in savedState) {
+                        if (state.hasOwnProperty(id) && savedState[id] !== 0) {
+                            if (savedState[id] === 1) setResult(id, 'pass', true);
+                            if (savedState[id] === -1) setResult(id, 'fail', true);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load from localStorage", e);
+            }
+        }
+
+        function resetProgress() {
+            if (confirm('Are you sure you want to clear your current progress?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        function showSaveIndicator() {
+            const ind = document.getElementById('save-indicator');
+            ind.classList.remove('hidden');
+            setTimeout(() => {
+                ind.classList.add('hidden');
+            }, 2000);
+        }
+    </script>
+</body>
+
+</html>
